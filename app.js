@@ -84,23 +84,43 @@
   // ------------------------------------------------------------------
   // Voz (síntese do próprio aparelho, português de Portugal)
   // ------------------------------------------------------------------
+  // No iOS a lista de vozes pode chegar vazia ao início e, numa app no ecrã
+  // inicial, sem voz escolhida explicitamente o iPhone usa a voz do sistema
+  // (inglês). Por isso escolhemos sempre uma voz portuguesa de forma explícita.
   let voice = null;
-  function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
+  const isPtPT = (v) => /^pt[-_]PT$/i.test(v.lang);
+  const isPt = (v) => /^pt/i.test(v.lang);
+  function ptVoices() {
+    if (!('speechSynthesis' in window)) return [];
     const vs = speechSynthesis.getVoices();
-    voice = vs.find((v) => /pt[-_]PT/i.test(v.lang)) || vs.find((v) => /^pt/i.test(v.lang)) || null;
+    // pt-PT primeiro, depois outras variantes de português
+    return vs.filter(isPtPT).concat(vs.filter((v) => isPt(v) && !isPtPT(v)));
+  }
+  function pickVoice() {
+    const vs = ptVoices();
+    const wanted = state.settings.voiceURI;
+    voice = vs.find((v) => v.voiceURI === wanted)
+      || vs.find((v) => isPtPT(v) && /joana|catarina/i.test(v.name) && /enhanced|premium|melhorad/i.test(v.name))
+      || vs.find((v) => isPtPT(v) && /joana|catarina/i.test(v.name))
+      || vs.find(isPtPT)
+      || vs[0]
+      || null;
   }
   if ('speechSynthesis' in window) {
     pickVoice();
+    speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice);
     speechSynthesis.onvoiceschanged = pickVoice;
+    // Algumas versões do iOS não disparam o evento: tentar mais umas vezes
+    [250, 1000, 3000].forEach((ms) => setTimeout(() => { if (!voice) pickVoice(); }, ms));
   }
   function say(text, { onend } = {}) {
     const ch = document.querySelector('.chone');
     if (ch) { ch.classList.remove('talk'); void ch.offsetWidth; ch.classList.add('talk'); }
     if (!('speechSynthesis' in window)) { onend && setTimeout(onend, 600); return; }
+    if (!voice) pickVoice();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-PT';
+    u.lang = voice ? voice.lang : 'pt-PT';
     if (voice) u.voice = voice;
     u.rate = 0.9;
     u.pitch = 1.25;
@@ -616,8 +636,11 @@
     $app.append(el('section', { class: 'center-screen' },
       el('div', { class: 'zzz' }, 'z z z'),
       chone('sleep'),
-      el('h2', {}, 'Boa noite!'),
-      el('p', {}, msg)
+      el('h2', {}, reason === 'bedtime' ? 'Boa noite!' : 'Até amanhã!'),
+      el('p', {}, msg),
+      el('p', { class: 'note' }, reason === 'bedtime'
+        ? `Pais: a hora limite é ${state.settings.latest}. Para dar mais tempo, mantenham premida a roda dentada no canto durante 3 segundos.`
+        : 'Pais: para dar mais tempo, mantenham premida a roda dentada no canto durante 3 segundos.')
     ));
     say(`${msg.replace('Até amanhã!', '')} Até amanhã, ${name}!`);
   }
@@ -765,6 +788,26 @@
     const nameIn = el('input', { type: 'text', value: state.settings.childName, maxlength: 20, style: 'width:9em' });
     nameIn.addEventListener('change', () => { state.settings.childName = nameIn.value.trim() || 'Bárbara'; save(); });
 
+    // Voz
+    const vs = ptVoices();
+    const voiceCard = el('div', { class: 'card settings' }, el('h2', {}, 'Voz do Choné'));
+    if (vs.length) {
+      const sel = el('select', { style: 'max-width:60%' }, ...vs.map((v) => {
+        const o = el('option', { value: v.voiceURI }, `${v.name} (${v.lang})`);
+        if (voice && v.voiceURI === voice.voiceURI) o.selected = true;
+        return o;
+      }));
+      sel.addEventListener('change', () => { state.settings.voiceURI = sel.value; save(); pickVoice(); say('Olá! Eu sou o Choné.'); });
+      const test = el('button', { class: 'btn' }, 'Ouvir');
+      test.addEventListener('click', () => say(`Olá, ${state.settings.childName}! Eu sou o Choné. Vamos brincar?`));
+      voiceCard.append(el('label', {}, 'Voz', sel), el('div', { class: 'row-btns' }, test));
+      if (!vs.some(isPtPT)) voiceCard.append(el('p', { class: 'note' }, 'Não encontrei nenhuma voz de Portugal, por isso está a usar português do Brasil. Para instalar: Definições do iPhone > Acessibilidade > Conteúdo falado > Vozes > Português (Portugal) > Joana ou Catarina (de preferência a versão Melhorada). Depois fecha e volta a abrir a app.'));
+      else voiceCard.append(el('p', { class: 'note' }, 'Para uma voz mais natural, descarrega a versão Melhorada em Definições do iPhone > Acessibilidade > Conteúdo falado > Vozes > Português (Portugal).'));
+    } else {
+      voiceCard.append(el('p', {}, 'Este iPhone não tem vozes em português instaladas, por isso o Choné fala em inglês.'),
+        el('p', { class: 'note' }, 'Para instalar: Definições do iPhone > Acessibilidade > Conteúdo falado > Vozes > Português (Portugal) > Joana ou Catarina. Depois fecha e volta a abrir a app.'));
+    }
+
     const bonus = el('button', { class: 'btn' }, '+10 min hoje');
     bonus.addEventListener('click', () => { state.bonus[today()] = (state.bonus[today()] || 0) + 10; save(); showCockpit(); });
     const exp = el('button', { class: 'btn' }, 'Exportar dados');
@@ -792,7 +835,9 @@
         el('label', {}, 'Limite diário', limitSel),
         el('label', {}, 'Não jogar depois das', latestIn),
         el('label', {}, 'Nome', nameIn)),
+      voiceCard,
       el('div', { class: 'card' }, el('div', { class: 'row-btns' }, bonus, exp, wipe),
+        el('p', { class: 'note' }, '«+10 min hoje» também deixa jogar depois da hora limite, só por hoje.'),
         el('p', { class: 'note' }, 'Os dados ficam só neste iPhone. Exporta de vez em quando para não perderes o histórico.')),
       el('p', { class: 'note' }, 'Dica: liga o Acesso Guiado (Definições > Acessibilidade) para ela não sair da app.')
     ));
