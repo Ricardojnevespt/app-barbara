@@ -2,16 +2,21 @@
 
 App de brincar e aprender para a Bárbara (3 anos), feita como PWA para instalar no iPhone pelo Safari.
 
-## O que tem (fase 0)
+## O que tem (versão 2)
 
-- O Choné, um personagem que fala em português de Portugal (voz sintetizada pelo próprio iPhone).
-- Cozinha (números): contar morangos, reconhecer quantidades, mais e menos.
-- Atelier (cores e formas): nomear formas, nomear cores, encaixar formas.
-- Níveis que se ajustam: sobe com 4 acertos em 5 em 2 dias diferentes; desce com 3 erros seguidos.
+- O Choné, que fala em português de Portugal (voz sintetizada pelo próprio iPhone).
+- 6 divisões e 22 jogos, cada um com 5 níveis:
+  - Cozinha (números): contar, ver quantidades, mais e menos, algarismos, quantidade e algarismo.
+  - Atelier (cores e formas): formas, cores, cor e forma juntas, encaixar, sombras.
+  - Jardim (lógica): padrões, qual é diferente, grande e pequeno, jogo da memória.
+  - Biblioteca (linguagem): vocabulário, letras, rimas, histórias com pergunta.
+  - Quarto (emoções e rotinas): emoções e situações, ordenar acontecimentos.
+  - Música: sons dos animais, repetir melodias.
+- Brincadeira livre: xilofone e desenho. Álbum de autocolantes ganhos no fim de cada sessão.
+- Níveis adaptativos: sobe depois de 3 acertos seguidos à primeira; desce depois de 3 seguidos com ajuda.
 - Ajuda em escada: repete a instrução, depois destaca a resposta, depois mostra como se faz.
-- Sessões de 5 atividades, autocolante no fim e uma sugestão para brincar fora do ecrã.
-- Limite diário (20 min por defeito) e hora máxima, com aviso 2 minutos antes.
-- Cockpit dos pais: manter premida a roda dentada 3 segundos e resolver uma conta.
+- Sem limite de tempo nem hora limite por defeito; ambos podem ser ligados no cockpit.
+- Cockpit dos pais (manter premida a roda dentada 3 segundos e resolver uma conta): tempo de uso, competências por divisão e nível, insights, dificuldade global, voz, exportação.
 
 Os dados ficam só no aparelho (localStorage). Sem contas, sem analytics, sem publicidade.
 

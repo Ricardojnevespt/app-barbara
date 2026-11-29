@@ -1,5 +1,5 @@
 // Service worker: guarda a app em cache para funcionar sem internet.
-const VERSION = 'chone-v2';
+const VERSION = 'chone-v3';
 const SHELL = [
   './',
   'index.html',
